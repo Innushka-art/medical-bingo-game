@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Bingo Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 20px;
+            max-width: 500px;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+        
+        .info {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        
+        .bingo-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+            margin-bottom: 20px;
+        }
+        
+        .bingo-cell {
+            aspect-ratio: 1;
+            background: #f0f0f0;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            padding: 5px;
+            user-select: none;
+        }
+        
+        .bingo-cell:hover {
+            background: #e8e8e8;
+            transform: scale(1.05);
+        }
+        
+        .bingo-cell.checked {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+            box-shadow: 0 0 15px rgba(102, 126, 234, 0.5);
+        }
+        
+        .bingo-cell.free-space {
+            background: #ffc107;
+            border-color: #ff9800;
+            color: #333;
+            cursor: default;
+        }
+        
+        .bingo-cell.free-space.checked {
+            background: #ff9800;
+            color: white;
+        }
+        
+        .winner {
+            background: #4CAF50 !important;
+            color: white !important;
+            border-color: #4CAF50 !important;
+            animation: pulse 0.5s;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-new {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-new:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        
+        .btn-reset {
+            background: #f44336;
+            color: white;
+        }
+        
+        .btn-reset:hover {
+            background: #da190b;
+            transform: translateY(-2px);
+        }
+        
+        .status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-weight: bold;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .status.playing {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .status.winner {
+            background: #c8e6c9;
+            color: #2e7d32;
+            font-size: 20px;
+            animation: bounce 0.6s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .share-section {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        .share-section p {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        .copy-btn {
+            background: #4CAF50;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .copy-btn:hover {
+            background: #45a049;
+        }
+        
+        .copy-btn.copied {
+            background: #2196F3;
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                padding: 15px;
+            }
+            
+            h1 {
+                font-size: 20px;
+            }
+            
+            .bingo-cell {
+                font-size: 11px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏥 Medical Bingo</h1>
+        <div class="info">כל עדכון בעמוד נותן כרטיסייה חדשה</div>
+        
+        <div class="status playing" id="status">
+            לחץ על משבצות כדי לסמן
+        </div>
+        
+        <div class="bingo-grid" id="bingoGrid"></div>
+        
+        <div class="controls">
+            <button class="btn-new" onclick="generateNewCard()">🔄 כרטיסייה חדשה</button>
+            <button class="btn-reset" onclick="resetCard()">↺ נקה</button>
+        </div>
+        
+        <div class="share-section">
+            <p>שתפו את הלינק הזה כדי שכולם יקבלו כרטיסייה שונה:</p>
+            <button class="copy-btn" onclick="copyLink()">📋 העתק לינק</button>
+        </div>
+    </div>
+
+    <script>
+        const medicalTerms = [
+            'Head', 'Throat', 'Chest', 'Back', 'Stomach',
+            'Arm', 'Leg', 'Heart', 'Lungs', 'Kidney',
+            'Fever', 'Headache', 'Cough', 'Sore throat', 'Nausea',
+            'Dizziness', 'Pain', 'Fatigue', 'Rash', 'Swelling',
+            'Cold', 'Flu', 'Infection', 'Allergy', 'Medicine',
+            'Pills', 'Prescription', 'Appointment', 'Doctor', 'Hospital',
+            'Thermometer', 'Blood pressure', 'Injection', 'Bandage', 'X-ray',
+            'Surgery', 'Nurse', 'Pharmacy', 'Insurance', 'Emergency',
+            'Temperature', 'Symptoms', 'Treatment', 'Diagnosis', 'Recovery',
+            'Medication', 'Patient', 'Clinic', 'Ambulance', 'Check-up'
+        ];
+
+        let currentCard = [];
+        let checkedCells = new Set();
+        let gameWon = false;
+
+        function generateRandomCard() {
+            const shuffled = medicalTerms.sort(() => Math.random() - 0.5).slice(0, 24);
+            const card = [];
+            let termIndex = 0;
+            
+            for (let row = 0; row < 5; row++) {
+                for (let col = 0; col < 5; col++) {
+                    if (row === 2 && col === 2) {
+                        card.push({ term: 'FREE', isFree: true });
+                    } else {
+                        card.push({ term: shuffled[termIndex], isFree: false });
+                        termIndex++;
+                    }
+                }
+            }
+            return card;
+        }
+
+        function renderCard() {
+            const grid = document.getElementById('bingoGrid');
+            grid.innerHTML = '';
+            
+            currentCard.forEach((cell, index) => {
+                const cellDiv = document.createElement('div');
+                cellDiv.className = 'bingo-cell';
+                
+                if (cell.isFree) {
+                    cellDiv.classList.add('free-space');
+                    checkedCells.add(index);
+                }
+                
+                if (checkedCells.has(index)) {
+                    cellDiv.classList.add('checked');
+                }
+                
+                cellDiv.textContent = cell.term;
+                cellDiv.onclick = () => toggleCell(index);
+                
+                grid.appendChild(cellDiv);
+            });
+            
+            checkWinner();
+        }
+
+        function toggleCell(index) {
+            if (currentCard[index].isFree) return;
+            
+            if (checkedCells.has(index)) {
+                checkedCells.delete(index);
+            } else {
+                checkedCells.add(index);
+            }
+            
+            renderCard();
+        }
+
+        function checkWinner() {
+            const grid = [0, 1, 2, 3, 4];
+            const size = 5;
+            
+            // בדיקת שורות
+            for (let row of grid) {
+                if (grid.every(col => checkedCells.has(row * size + col))) {
+                    celebrateWin();
+                    return;
+                }
+            }
+            
+            // בדיקת עמודות
+            for (let col of grid) {
+                if (grid.every(row => checkedCells.has(row * size + col))) {
+                    celebrateWin();
+                    return;
+                }
+            }
+            
+            // בדיקת אלכסונים
+            if (grid.every(i => checkedCells.has(i * size + i))) {
+                celebrateWin();
+                return;
+            }
+            
+            if (grid.every(i => checkedCells.has(i * size + (size - 1 - i)))) {
+                celebrateWin();
+                return;
+            }
+        }
+
+        function celebrateWin() {
+            if (gameWon) return;
+            gameWon = true;
+            
+            const status = document.getElementById('status');
+            status.className = 'status winner';
+            status.textContent = '🎉 בינגו! אתה ניצחת! 🎉';
+            
+            const cells = document.querySelectorAll('.bingo-cell');
+            cells.forEach(cell => {
+                if (cell.classList.contains('checked')) {
+                    cell.classList.add('winner');
+                }
+            });
+        }
+
+        function generateNewCard() {
+            currentCard = generateRandomCard();
+            checkedCells = new Set([12]); // סימן את ה-FREE space
+            gameWon = false;
+            document.getElementById('status').className = 'status playing';
+            document.getElementById('status').textContent = 'לחץ על משבצות כדי לסמן';
+            renderCard();
+        }
+
+        function resetCard() {
+            checkedCells = new Set([12]); // רק ה-FREE space
+            gameWon = false;
+            document.getElementById('status').className = 'status playing';
+            document.getElementById('status').textContent = 'לחץ על משבצות כדי לסמן';
+            renderCard();
+        }
+
+        function copyLink() {
+            const url = window.location.href;
+            navigator.clipboard.writeText(url).then(() => {
+                const btn = event.target;
+                btn.textContent = '✓ הועתק!';
+                btn.classList.add('copied');
+                setTimeout(() => {
+                    btn.textContent = '📋 העתק לינק';
+                    btn.classList.remove('copied');
+                }, 2000);
+            });
+        }
+
+        // כניסה לעמוד - צור כרטיסייה חדשה
+        window.onload = function() {
+            generateNewCard();
+        };
+    </script>
+</body>
+</html>
